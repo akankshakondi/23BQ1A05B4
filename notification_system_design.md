@@ -1,13 +1,8 @@
 # STAGE 1
-
 For the notification system, I will create APIs to send, view, update and delete notifications.
-
 ### Create Notification
-
 POST /notifications
-
 Request
-
 ```json
 {
   "studentId": 1042,
@@ -16,22 +11,16 @@ Request
   "type": "PLACEMENT"
 }
 ```
-
 Response
-
 ```json
 {
   "notificationId": 1001,
   "success": true
 }
 ```
-
 ### View Notifications
-
 GET /notifications/1042
-
 Response
-
 ```json
 [
   {
@@ -42,23 +31,15 @@ Response
   }
 ]
 ```
-
 ### Mark Notification as Read
-
 PUT /notifications/1001/read
-
 ### Delete Notification
-
 DELETE /notifications/1001
-
 For real-time updates, I would use WebSocket because users can receive notifications instantly without refreshing the page.
-
 ```text
 ws://localhost:8080/notifications
 ```
-
 Notification Structure
-
 ```json
 {
   "notificationId": 1001,
@@ -70,20 +51,15 @@ Notification Structure
   "createdAt": "2026-06-05T09:00:00Z"
 }
 ```
-
 # STAGE 2
-
 I have chosen PostgreSQL as the database because it is reliable and works well for large amounts of data.
-
 Tables:
-
 ```sql
 CREATE TABLE students(
  studentId BIGINT PRIMARY KEY,
  name VARCHAR(100),
  email VARCHAR(100)
 );
-
 CREATE TABLE notifications(
  notificationId BIGSERIAL PRIMARY KEY,
  studentId BIGINT,
@@ -94,36 +70,26 @@ CREATE TABLE notifications(
  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 ```
-
 To improve performance, indexes can be created on studentId and createdAt since these fields will be used frequently while searching and sorting data.
-
 ```sql
 CREATE INDEX idx_student ON notifications(studentId);
-
 CREATE INDEX idx_created ON notifications(createdAt);
 ```
-
 Sample Queries:
-
 ```sql
 INSERT INTO notifications(studentId,title,message,type)
 VALUES(1042,'Placement Update','You are shortlisted','PLACEMENT');
-
 SELECT *
 FROM notifications
 WHERE studentId = 1042
 ORDER BY createdAt DESC;
-
 UPDATE notifications
 SET isRead = TRUE
 WHERE notificationId = 1001;
-
 DELETE FROM notifications
 WHERE notificationId = 1001;
 ```
-
 For handling a large number of notifications, I would use indexing, partitioning, Redis caching and read replicas to improve performance.
-
 
 # STAGE 3
 Given Query:
