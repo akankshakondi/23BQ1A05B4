@@ -1,114 +1,125 @@
-# Stage 1
+# STAGE 1
 
-### POST /api/v1/notifications
+For the notification system, I will create APIs to send, view, update and delete notifications.
+
+### Create Notification
+
+POST /notifications
+
 Request
+
 ```json
 {
-  "userId": 1024,
+  "studentId": 1042,
   "title": "Placement Update",
-  "message": "You have been shortlisted",
+  "message": "You are shortlisted",
   "type": "PLACEMENT"
 }
 ```
-Response
-```json
-{
-  "success": true,
-  "notificationId": 1001
-}
-```
-### GET /api/v1/notifications/users/{userId}
-Response
-```json
-{
-  "notifications": [
-    {
-      "notificationId": 1001,
-      "title": "Placement Update",
-      "message": "You have been shortlisted",
-      "type": "PLACEMENT",
-      "isRead": false
-    }
-  ]
-}
-```
-### PUT /api/v1/notifications/{notificationId}/read
-Request
-```json
-{
-  "isRead": true
-}
-```
-Response
-```json
-{
-  "success": true
-}
-```
-### DELETE /api/v1/notifications/{notificationId}
-Response
-```json
-{
-  "success": true
-}
-```
-### WebSocket
 
-```text
-ws://localhost:8080/ws/notifications
-```
-### Schema
+Response
+
 ```json
 {
   "notificationId": 1001,
-  "userId": 1024,
+  "success": true
+}
+```
+
+### View Notifications
+
+GET /notifications/1042
+
+Response
+
+```json
+[
+  {
+    "notificationId": 1001,
+    "title": "Placement Update",
+    "message": "You are shortlisted",
+    "isRead": false
+  }
+]
+```
+
+### Mark Notification as Read
+
+PUT /notifications/1001/read
+
+### Delete Notification
+
+DELETE /notifications/1001
+
+For real-time updates, I would use WebSocket because users can receive notifications instantly without refreshing the page.
+
+```text
+ws://localhost:8080/notifications
+```
+
+Notification Structure
+
+```json
+{
+  "notificationId": 1001,
+  "studentId": 1042,
   "title": "Placement Update",
-  "message": "You have been shortlisted",
+  "message": "You are shortlisted",
   "type": "PLACEMENT",
   "isRead": false,
   "createdAt": "2026-06-05T09:00:00Z"
 }
 ```
-# Stage 2
-Database: PostgreSQL
+
+# STAGE 2
+
+I have chosen PostgreSQL as the database because it is reliable and works well for large amounts of data.
+
+Tables:
+
 ```sql
-CREATE TABLE users (
-    user_id BIGINT PRIMARY KEY,
-    name VARCHAR(100),
-    email VARCHAR(100)
+CREATE TABLE students(
+ studentId BIGINT PRIMARY KEY,
+ name VARCHAR(100),
+ email VARCHAR(100)
 );
-CREATE TABLE notifications (
-    notification_id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT,
-    title VARCHAR(255),
-    message TEXT,
-    type VARCHAR(20),
-    is_read BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(user_id)
+
+CREATE TABLE notifications(
+ notificationId BIGSERIAL PRIMARY KEY,
+ studentId BIGINT,
+ title VARCHAR(255),
+ message TEXT,
+ type VARCHAR(30),
+ isRead BOOLEAN DEFAULT FALSE,
+ createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 ```
-Indexes:
-* user_id
-* created_at
-Scaling:
-* Table partitioning
-* Read replicas
-* Redis cache
+
+To improve performance, indexes can be created on studentId and createdAt since these fields will be used frequently while searching and sorting data.
+
 ```sql
-INSERT INTO notifications(user_id,title,message,type)
-VALUES(1024,'Placement Update','You have been shortlisted','PLACEMENT');
+CREATE INDEX idx_student ON notifications(studentId);
+
+CREATE INDEX idx_created ON notifications(createdAt);
+```
+
+Sample Queries:
+
+```sql
+INSERT INTO notifications(studentId,title,message,type)
+VALUES(1042,'Placement Update','You are shortlisted','PLACEMENT');
+
 SELECT *
 FROM notifications
-WHERE user_id=1024
-ORDER BY created_at DESC;
+WHERE studentId = 1042
+ORDER BY createdAt DESC;
+
 UPDATE notifications
-SET is_read=TRUE
-WHERE notification_id=1001;
+SET isRead = TRUE
+WHERE notificationId = 1001;
+
 DELETE FROM notifications
-WHERE notification_id=1001;
+WHERE notificationId = 1001;
 ```
-POST /api/v1/notifications
-GET /api/v1/notifications/users/{userId}
-PUT /api/v1/notifications/{notificationId}/read
-DELETE /api/v1/notifications/{notificationId}
+
+For handling a large number of notifications, I would use indexing, partitioning, Redis caching and read replicas to improve performance.
